@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="Painel administrativo do catálogo HM Phone conectado ao Supabase." />
+<link rel="icon" type="image/jpeg" href="assets/logo-hmphone.jpg" />
+<title>HM Phone — Painel Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="admin.css" />
+</head>
+<body class="admin-body">
+
+<header class="site admin-header">
+  <div class="wrap site-in">
+    <a class="brand" href="index.html" aria-label="HM Phone — voltar ao catálogo">
+      <span class="brand-mark"><img src="assets/logo-hmphone.jpg" alt="Logo HM Phone" /></span>
+      <span><b>HM PHONE</b><small>Painel Administrativo</small></span>
+    </a>
+    <span class="admin-badge" id="cloudStatusBadge">Conectando…</span>
+    <div class="admin-header-actions">
+      <span class="admin-user-email" id="adminUserEmail" hidden></span>
+      <a class="btn btn-ghost btn-sm" href="index.html#catalogo">Ver catálogo</a>
+      <button type="button" class="btn btn-ghost btn-sm" id="btnLogout" hidden>Sair</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ============ LOGIN ============ -->
+  <section class="admin-login-wrap" id="adminLoginView">
+    <form class="admin-login-card" id="adminLoginForm">
+      <h1>Acessar painel</h1>
+      <p class="sub">Entre com sua conta de administrador do Supabase para gerenciar produtos, fotos e oferta do dia.</p>
+      <div class="field">
+        <label for="loginEmail">E-mail do administrador</label>
+        <input type="text" id="loginEmail" inputmode="email" placeholder="admin@hmphone.com.br" autocomplete="email" required />
+      </div>
+      <div class="field">
+        <label for="loginPassword">Senha</label>
+        <input type="password" id="loginPassword" placeholder="Digite sua senha" autocomplete="current-password" required />
+      </div>
+      <button type="submit" class="btn btn-primary" id="btnLoginSubmit" style="width:100%">Entrar no painel</button>
+      <p class="owner-msg" id="loginError" role="status"></p>
+      <div class="admin-hint">
+        <strong>Primeiro acesso:</strong> crie seu usuário em <em>Authentication &rarr; Users &rarr; Add user</em> no painel do Supabase e execute o arquivo <code>supabase-schema.sql</code> no <em>SQL Editor</em>.
+      </div>
+    </form>
+  </section>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section class="admin-main" id="adminDashboard" hidden>
+    <div class="setup-alert" id="setupBanner" hidden>
+      <strong>Configuração pendente no banco de dados</strong>
+      <span id="setupBannerText"></span>
+    </div>
+
+    <div class="admin-top">
+      <div>
+        <h1>Gerenciar catálogo</h1>
+        <p>Alterações salvas aqui vão direto para o Supabase e atualizam o catálogo para todos os clientes.</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshCloud">Atualizar lista</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnNewProduct">+ Novo produto</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><span>Total cadastrados</span><b id="kpiTotal">0</b></div>
+      <div class="kpi ok"><span>Disponíveis</span><b id="kpiAvail">0</b></div>
+      <div class="kpi warn"><span>Esgotados</span><b id="kpiOut">0</b></div>
+      <div class="kpi muted"><span>Ocultos</span><b id="kpiHidden">0</b></div>
+    </div>
+
+    <div class="admin-tabs" role="tablist" aria-label="Seções do painel">
+      <button type="button" class="tab-btn" role="tab" id="tabBtnProducts" data-tab="products" aria-selected="true">Produtos</button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnSettings" data-tab="settings" aria-selected="false">Oferta &amp; Loja</button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnBackup" data-tab="backup" aria-selected="false">Backup &amp; Importação</button>
+    </div>
+
+    <!-- ===== ABA PRODUTOS ===== -->
+    <div class="tab-panel active" id="tabProducts" role="tabpanel" aria-labelledby="tabBtnProducts">
+      <div class="admin-workspace">
+        <!-- Formulário de Cadastro / Edição -->
+        <form class="form-card admin-form-card" id="productForm">
+          <div class="form-mode-bar">
+            <h2 id="formHeading" style="font-size:1.22rem">Novo produto</h2>
+            <span class="mode-pill" id="formModePill">Cadastro</span>
+          </div>
+          <input type="hidden" id="prodId" />
+
+          <div class="field">
+            <label for="prodName">Nome do produto *</label>
+            <input type="text" id="prodName" placeholder="Ex.: iPhone 15 Pro Max" required />
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="prodCategory">Categoria *</label>
+              <select id="prodCategory" required></select>
+            </div>
+            <div class="field">
+              <label for="prodBadge">Selo / Condição</label>
+              <select id="prodBadge"></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="prodPrice">Preço (opcional)</label>
+            <input type="text" id="prodPrice" placeholder="Ex.: R$ 5.899 ou A partir de R$ 3.490" />
+            <small class="help">Deixe vazio para mostrar &ldquo;Consultar preço e estoque&rdquo; no WhatsApp.</small>
+          </div>
+
+          <div class="field-row-3">
+            <div class="field">
+              <label for="prodStorage">Armazenamento</label>
+              <input type="text" id="prodStorage" placeholder="Ex.: 256 GB" />
+            </div>
+            <div class="field">
+              <label for="prodColor">Cor</label>
+              <input type="text" id="prodColor" placeholder="Ex.: Titânio" />
+            </div>
+            <div class="field">
+              <label for="prodBattery">Bateria</label>
+              <input type="text" id="prodBattery" placeholder="Ex.: 94%" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="prodDetail">Descrição / Detalhes</label>
+            <textarea id="prodDetail" placeholder="Ex.: Novo lacrado com nota fiscal, 1 ano de garantia Apple e entrega em Alumínio."></textarea>
+          </div>
+
+          <div class="field">
+            <label for="prodImageUrl">Foto do produto (opcional)</label>
+            <div class="img-upload-wrap">
+              <div class="img-dropzone" id="imgDropzone" tabindex="0" role="button" aria-label="Escolher ou arrastar foto do computador">
+                <div class="img-thumb" id="imgPreviewBox"></div>
+                <div class="img-drop-copy">
+                  <strong>Enviar foto do seu computador</strong>
+                  <span id="imgUploadStatus">Clique aqui ou arraste uma imagem (JPG, PNG ou WebP)</span>
+                  <div class="img-btn-row">
+                    <button type="button" class="btn btn-primary btn-xs" id="btnPickImage">Escolher do computador</button>
+                    <button type="button" class="btn btn-danger btn-xs" id="btnRemoveImage" hidden>Remover foto</button>
+                  </div>
+                </div>
+                <input type="file" id="prodImageFile" accept="image/*" hidden />
+              </div>
+              <input type="url" id="prodImageUrl" placeholder="Ou cole aqui uma URL externa da imagem (https://...)" />
+            </div>
+          </div>
+
+          <div class="checks-row">
+            <label class="check-pill">
+              <input type="checkbox" id="prodOut" />
+              Marcar como esgotado
+            </label>
+            <label class="check-pill">
+              <input type="checkbox" id="prodHidden" />
+              Ocultar do catálogo
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-sm" id="btnSaveProduct">Cadastrar produto</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnCancelEdit" hidden>Cancelar edição</button>
+          </div>
+        </form>
+
+        <!-- Lista de Produtos -->
+        <div class="list-panel">
+          <div class="list-toolbar">
+            <input type="search" id="admSearch" placeholder="Buscar produto, cor ou detalhe…" aria-label="Buscar produto" />
+            <select id="admCatFilter" aria-label="Filtrar por categoria"></select>
+            <select id="admStatusFilter" aria-label="Filtrar por status">
+              <option value="all">Todos os status</option>
+              <option value="available">Disponíveis</option>
+              <option value="out">Esgotados</option>
+              <option value="hidden">Ocultos</option>
+            </select>
+            <span class="pill-tag" id="admCountLabel" style="justify-self:end; align-self:center; min-height:36px; padding:0 12px">0 itens</span>
+          </div>
+
+          <div class="admin-product-list" id="admProductList"></div>
+          <div class="empty" id="admEmpty">
+            <strong>Nenhum produto encontrado.</strong><br />
+            Ajuste os filtros ou cadastre um novo item ao lado.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ABA OFERTA & LOJA ===== -->
+    <div class="tab-panel" id="tabSettings" role="tabpanel" aria-labelledby="tabBtnSettings">
+      <div class="settings-grid">
+        <form class="form-card" id="offerSettingsForm">
+          <h3>Oferta do dia</h3>
+          <p>Aparece no banner em destaque logo abaixo do topo da página para todos os visitantes.</p>
+          <div class="field">
+            <label for="setOfferTitle">Título da oferta</label>
+            <input type="text" id="setOfferTitle" required />
+          </div>
+          <div class="field">
+            <label for="setOfferText">Texto da oferta</label>
+            <textarea id="setOfferText" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm" id="btnSaveOffer">Salvar oferta do dia</button>
+        </form>
+
+        <form class="form-card" id="storeSettingsForm">
+          <h3>WhatsApp e senha</h3>
+          <p>Atualize o número oficial de atendimento ou altere a senha da sua conta de administrador.</p>
+          <div class="field">
+            <label for="setWhatsapp">WhatsApp oficial (DDI + DDD + número)</label>
+            <input type="tel" id="setWhatsapp" inputmode="numeric" placeholder="5511995443396" required />
+            <small class="help" id="waPreviewHelp">Link gerado: https://wa.me/...</small>
+          </div>
+          <div class="field">
+            <label for="setNewPassword">Nova senha da conta (opcional)</label>
+            <input type="password" id="setNewPassword" placeholder="Mínimo 6 caracteres (deixe vazio para manter)" autocomplete="new-password" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm" id="btnSaveStore">Salvar configurações</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ===== ABA BACKUP & IMPORTAÇÃO ===== -->
+    <div class="tab-panel" id="tabBackup" role="tabpanel" aria-labelledby="tabBtnBackup">
+      <div class="settings-grid">
+        <div class="form-card">
+          <h3>Backup em JSON</h3>
+          <p>Baixe uma cópia completa do banco ou importe um arquivo <code>.json</code> direto para o Supabase.</p>
+          <div class="form-actions" style="margin-bottom:18px">
+            <button type="button" class="btn btn-primary btn-sm" id="btnExportJson">Baixar backup (.json)</button>
+            <label class="btn btn-ghost btn-sm" for="importJsonFile">Importar para Supabase (.json)</label>
+            <input type="file" id="importJsonFile" accept="application/json,.json" hidden />
+          </div>
+          <hr style="border:0; border-top:1px solid var(--line); margin:18px 0" />
+          <h3>Restaurar padrão</h3>
+          <p style="margin-bottom:14px">Substitui os produtos atuais no Supabase pelos 15 itens iniciais da proposta.</p>
+          <button type="button" class="btn btn-danger btn-sm" id="btnResetCatalog">Restaurar catálogo padrão</button>
+        </div>
+
+        <div class="form-card">
+          <h3>Snapshot JSON atual</h3>
+          <p>Visualização estruturada dos dados sincronizados do projeto Supabase.</p>
+          <textarea class="code-export" id="exportCodeBox" readonly aria-label="Código JSON do catálogo atual"></textarea>
+          <div class="form-actions" style="margin-top:12px">
+            <button type="button" class="btn btn-ghost btn-sm" id="btnCopyExport">Copiar JSON</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshExport">Atualizar visualização</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="adminToast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="catalog-store.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

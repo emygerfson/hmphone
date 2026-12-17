@@ -23,29 +23,21 @@
   .wrap{width:min(1180px,100% - 40px); margin-inline:auto}
   @media (max-width:560px){.wrap{width:calc(100% - 32px)}}
 
-  /* ---------- Faixa da proposta ---------- */
-  .proposal-bar{
-    position:sticky; top:0; z-index:60;
-    background:linear-gradient(90deg,#3b2a8f,#5b21b6 55%,#7c3aed);
-    color:#fff; text-align:center; font-weight:700; font-size:.86rem;
-    padding:9px 16px; letter-spacing:.01em;
-  }
-  .proposal-bar span{opacity:.85; font-weight:600}
-
   /* ---------- Cabeçalho ---------- */
   header.site{
-    position:sticky; top:var(--bar-h,37px); z-index:55;
+    position:sticky; top:0; z-index:55;
     background:rgba(7,8,13,.82); backdrop-filter:blur(14px);
     border-bottom:1px solid var(--line);
   }
   .site-in{display:flex; align-items:center; gap:18px; padding:12px 0}
   .brand{display:flex; align-items:center; gap:11px; text-decoration:none; min-height:44px}
   .brand-mark{
-    width:42px; height:42px; border-radius:12px; flex:none;
-    background:linear-gradient(140deg,var(--violet),#4f46e5 60%,#0ea5e9);
-    display:grid; place-items:center; font-family:"Sora",sans-serif; font-weight:800; font-size:.95rem; color:#fff;
-    box-shadow:0 10px 24px rgba(124,92,255,.4);
+    width:46px; height:46px; border-radius:12px; flex:none; overflow:hidden;
+    background:#1034a6; border:1px solid rgba(255,255,255,.16);
+    display:grid; place-items:center;
+    box-shadow:0 10px 24px rgba(16,52,166,.45);
   }
+  .brand-mark img{width:100%; height:100%; object-fit:cover; transform:scale(1.16); display:block}
   .brand b{font-family:"Sora",sans-serif; font-size:1.12rem; letter-spacing:.02em; display:block; line-height:1.1}
   .brand small{color:var(--muted); font-size:.74rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase}
   nav.main{margin-left:auto; display:flex; gap:4px}
@@ -165,8 +157,17 @@
   }
   .card:hover{border-color:rgba(167,139,250,.45); transform:translateY(-3px)}
   .card-visual{
-    height:138px; display:grid; place-items:center; position:relative;
+    height:168px; flex:none; overflow:hidden; display:grid; place-items:center; position:relative;
     background:radial-gradient(120% 130% at 50% 0%, rgba(124,92,255,.35), rgba(12,14,22,0) 62%), #0d0f18;
+  }
+  .card-visual.has-img{padding:0; background:#ffffff}
+  .card-visual.has-img img{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; padding:10px}
+  .card-visual.has-img .card-tag{z-index:2; background:rgba(12,14,22,.88); backdrop-filter:blur(6px)}
+  .card.is-out .card-visual.has-img img{opacity:.42; filter:grayscale(.75)}
+  .card-specs{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px}
+  .card-spec{
+    padding:3px 8px; border-radius:999px; font-size:.74rem; font-weight:700;
+    background:rgba(255,255,255,.06); border:1px solid var(--line); color:#d8dbec;
   }
   .card-visual svg{width:62px; height:62px; color:#cfd6ff; filter:drop-shadow(0 12px 22px rgba(124,92,255,.45))}
   .card-tag{
@@ -177,7 +178,7 @@
   .card-tag.semi{background:rgba(56,189,248,.14); color:#8fdcff; border-color:rgba(56,189,248,.4)}
   .card-tag.out{background:rgba(251,113,133,.16); color:#fda4af; border-color:rgba(251,113,133,.45)}
   .card.is-out .card-visual svg{opacity:.35; filter:grayscale(.7)}
-  .card-body{padding:18px; display:flex; flex-direction:column; gap:6px; flex:1}
+  .card-body{padding:18px; display:flex; flex-direction:column; gap:6px; flex:1; position:relative; z-index:1}
   .card-body small{color:var(--muted2); font-weight:800; font-size:.74rem; letter-spacing:.07em; text-transform:uppercase}
   .card-body h3{font-size:1.08rem}
   .card-body p{color:var(--muted); font-size:.9rem; flex:1}
@@ -185,7 +186,7 @@
   .card-price span{display:block; color:var(--muted2); font-weight:600; font-size:.8rem}
   .card .btn{margin:0 18px 18px; width:calc(100% - 36px)}
   @media (max-width:560px){
-    .card-visual{height:104px} .card-visual svg{width:48px;height:48px}
+    .card-visual{height:124px} .card-visual svg{width:48px;height:48px}
     .card-body{padding:14px} .card .btn{margin:0 14px 14px; width:calc(100% - 28px); padding:10px 8px; font-size:.86rem}
   }
   .empty{
