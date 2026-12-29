@@ -412,6 +412,24 @@
     return syncFromCloud();
   }
 
+  async function createLead(data) {
+    var client = requireClient();
+    var payload = {
+      name: String(data.name || "").trim(),
+      phone: String(data.phone || "").replace(/\D/g, ""),
+      interest: String(data.interest || "").trim(),
+      source: String(data.source || "site").trim(),
+      status: "novo",
+      notes: String(data.notes || "").trim()
+    };
+    if (!payload.name || payload.phone.length < 10) {
+      throw new Error("Informe seu nome e um telefone válido com DDD.");
+    }
+    var res = await client.from("leads").insert(payload).select().single();
+    if (res.error) throw new Error(translateSbError(res.error));
+    return res.data;
+  }
+
   function waLink(msg, whatsappOverride) {
     var state = loadLocalState();
     var num = String(whatsappOverride || state.whatsapp || DEFAULT_CONFIG.whatsapp).replace(/\D/g, "");
@@ -453,6 +471,7 @@
     uploadImageBlob: uploadImageBlob,
     importJSONRemote: importJSONRemote,
     resetToDefaultRemote: resetToDefaultRemote,
+    createLead: createLead,
     exportJSON: function () {
       var state = loadLocalState();
       return JSON.stringify({

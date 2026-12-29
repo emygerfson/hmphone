@@ -358,6 +358,32 @@
   Chamar no WhatsApp
 </a>
 
+<div class="lead-modal" id="leadModal" role="dialog" aria-modal="true" aria-labelledby="leadModalTitle" hidden>
+  <div class="lead-modal-card">
+    <button type="button" class="lead-close" id="leadModalClose" aria-label="Fechar">&times;</button>
+    <span class="kicker">Atendimento personalizado</span>
+    <h2 id="leadModalTitle">Antes de continuar</h2>
+    <p>Deixe seus dados para a HM Phone registrar seu contato e enviar novidades de interesse.</p>
+    <form id="leadCaptureForm">
+      <div class="field">
+        <label for="leadName">Seu nome *</label>
+        <input type="text" id="leadName" autocomplete="name" required />
+      </div>
+      <div class="field">
+        <label for="leadPhone">WhatsApp com DDD *</label>
+        <input type="tel" id="leadPhone" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" required />
+      </div>
+      <div class="field">
+        <label for="leadInterest">Tenho interesse em</label>
+        <input type="text" id="leadInterest" placeholder="Ex.: iPhone 15, acessórios, assistência…" />
+      </div>
+      <input type="hidden" id="leadSource" />
+      <button type="submit" class="btn btn-wa" id="leadSubmit">Salvar contato e continuar no WhatsApp</button>
+      <p class="fineprint">Ao continuar, você autoriza o registro do contato para atendimento e promoções da HM Phone.</p>
+    </form>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="catalog-store.js"></script>
 <script src="scripts.js"></script>

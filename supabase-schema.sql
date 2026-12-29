@@ -33,7 +33,39 @@ create table if not exists public.products (
 
 create index if not exists products_sort_idx on public.products (sort_order asc, created_at desc);
 
--- 3. Trigger para atualizar updated_at automaticamente
+-- 3. Leads capturados pelo catálogo público
+create table if not exists public.leads (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  phone text not null,
+  interest text not null default '',
+  source text not null default 'site',
+  status text not null default 'novo',
+  notes text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists leads_created_idx on public.leads (created_at desc);
+create index if not exists leads_phone_idx on public.leads (phone);
+
+-- 4. Vendas registradas pelo administrador
+create table if not exists public.sales (
+  id uuid primary key default gen_random_uuid(),
+  sold_at date not null default current_date,
+  category text not null,
+  item text not null,
+  quantity integer not null default 1 check (quantity > 0),
+  unit_price numeric(12,2) not null default 0 check (unit_price >= 0),
+  unit_cost numeric(12,2) not null default 0 check (unit_cost >= 0),
+  notes text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists sales_sold_at_idx on public.sales (sold_at desc);
+
+-- 5. Trigger para atualizar updated_at automaticamente
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
@@ -54,9 +86,21 @@ create trigger trg_products_updated_at
 before update on public.products
 for each row execute function public.set_updated_at();
 
--- 4. Habilitar Row Level Security (RLS)
+drop trigger if exists trg_leads_updated_at on public.leads;
+create trigger trg_leads_updated_at
+before update on public.leads
+for each row execute function public.set_updated_at();
+
+drop trigger if exists trg_sales_updated_at on public.sales;
+create trigger trg_sales_updated_at
+before update on public.sales
+for each row execute function public.set_updated_at();
+
+-- 6. Habilitar Row Level Security (RLS)
 alter table public.store_settings enable row level security;
 alter table public.products enable row level security;
+alter table public.leads enable row level security;
+alter table public.sales enable row level security;
 
 -- Políticas de leitura pública (vitrine)
 drop policy if exists "Public read store_settings" on public.store_settings;
@@ -92,7 +136,39 @@ create policy "Authenticated write products"
   using (true)
   with check (true);
 
--- 5. Bucket público de Storage para fotos dos produtos
+drop policy if exists "Public create leads" on public.leads;
+create policy "Public create leads"
+  on public.leads for insert
+  to anon, authenticated
+  with check (true);
+
+drop policy if exists "Authenticated read leads" on public.leads;
+create policy "Authenticated read leads"
+  on public.leads for select
+  to authenticated
+  using (true);
+
+drop policy if exists "Authenticated update leads" on public.leads;
+create policy "Authenticated update leads"
+  on public.leads for update
+  to authenticated
+  using (true)
+  with check (true);
+
+drop policy if exists "Authenticated delete leads" on public.leads;
+create policy "Authenticated delete leads"
+  on public.leads for delete
+  to authenticated
+  using (true);
+
+drop policy if exists "Authenticated manage sales" on public.sales;
+create policy "Authenticated manage sales"
+  on public.sales for all
+  to authenticated
+  using (true)
+  with check (true);
+
+-- 7. Bucket público de Storage para fotos dos produtos
 insert into storage.buckets (id, name, public)
 values ('product-images', 'product-images', true)
 on conflict (id) do update set public = true;

@@ -331,6 +331,22 @@
     font-weight:800; text-decoration:none; box-shadow:0 18px 38px rgba(37,211,102,.4);
   }
   .float-wa svg{width:24px; height:24px}
+  .lead-modal[hidden]{display:none}
+  .lead-modal{
+    position:fixed; inset:0; z-index:120; display:grid; place-items:center;
+    padding:20px; background:rgba(4,5,10,.82); backdrop-filter:blur(8px);
+  }
+  .lead-modal-card{
+    position:relative; width:min(480px,100%); max-height:calc(100vh - 40px);
+    overflow:auto; padding:28px; border:1px solid var(--line); border-radius:22px;
+    background:linear-gradient(180deg,#171a2a,#0d0f18); box-shadow:0 28px 80px rgba(0,0,0,.7);
+  }
+  .lead-modal-card h2{margin:8px 0}
+  .lead-modal-card p{color:var(--muted); margin-bottom:18px}
+  .lead-close{
+    position:absolute; top:12px; right:14px; border:0; background:transparent;
+    color:var(--muted); font-size:2rem; line-height:1; cursor:pointer;
+  }
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
     *{transition:none !important}

@@ -8,6 +8,61 @@
   var esc = HMStore.esc;
   var ICONS = HMStore.ICONS;
   var WA_ICON = HMStore.WA_ICON;
+  var pendingWhatsAppUrl = "";
+  var leadModal = document.getElementById("leadModal");
+  var leadForm = document.getElementById("leadCaptureForm");
+
+  function openLeadCapture(url, interest, source) {
+    pendingWhatsAppUrl = url;
+    document.getElementById("leadInterest").value = interest || "";
+    document.getElementById("leadSource").value = source || "site";
+    leadModal.hidden = false;
+    document.getElementById("leadName").focus();
+  }
+
+  function closeLeadCapture() {
+    leadModal.hidden = true;
+  }
+
+  document.getElementById("leadModalClose").addEventListener("click", closeLeadCapture);
+  leadModal.addEventListener("click", function (ev) {
+    if (ev.target === leadModal) closeLeadCapture();
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && !leadModal.hidden) closeLeadCapture();
+  });
+
+  leadForm.addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var submit = document.getElementById("leadSubmit");
+    submit.disabled = true;
+    submit.textContent = "Salvando contato…";
+    try {
+      await HMStore.createLead({
+        name: document.getElementById("leadName").value,
+        phone: document.getElementById("leadPhone").value,
+        interest: document.getElementById("leadInterest").value,
+        source: document.getElementById("leadSource").value
+      });
+      closeLeadCapture();
+      leadForm.reset();
+      window.open(pendingWhatsAppUrl, "_blank", "noopener");
+    } catch (err) {
+      window.alert(err.message || "Não foi possível registrar seu contato.");
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "Salvar contato e continuar no WhatsApp";
+    }
+  });
+
+  document.addEventListener("click", function (ev) {
+    var link = ev.target.closest("[data-wa], .card > a[href*='wa.me']");
+    if (!link || ev.defaultPrevented) return;
+    ev.preventDefault();
+    var message = link.getAttribute("data-wa") || "";
+    var interest = link.closest(".card") ? link.closest(".card").querySelector("h3").textContent : message;
+    openLeadCapture(link.href, interest, link.closest(".card") ? "catalogo" : "whatsapp");
+  });
 
   function waLink(msg) {
     return HMStore.waLink(msg);
@@ -158,7 +213,7 @@
   document.getElementById("upCondition").addEventListener("change", refreshUpgrade);
   document.getElementById("upgradeForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    window.open(waLink(upgradeMessage()), "_blank", "noopener");
+    openLeadCapture(waLink(upgradeMessage()), "Upgrade com troca", "upgrade");
   });
 
   /* ---------- Assistência técnica ---------- */
@@ -184,7 +239,7 @@
   document.getElementById("repairProblem").addEventListener("change", refreshRepair);
   document.getElementById("repairForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    window.open(waLink(repairMessage()), "_blank", "noopener");
+    openLeadCapture(waLink(repairMessage()), "Assistência técnica", "assistencia");
   });
 
   /* ---------- Sincronização com Supabase e entre abas ---------- */

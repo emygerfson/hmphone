@@ -78,13 +78,92 @@
     </div>
 
     <div class="admin-tabs" role="tablist" aria-label="Seções do painel">
-      <button type="button" class="tab-btn" role="tab" id="tabBtnProducts" data-tab="products" aria-selected="true">Produtos</button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnOverview" data-tab="overview" aria-selected="true">Visão geral</button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnLeads" data-tab="leads" aria-selected="false">Leads</button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnSales" data-tab="sales" aria-selected="false">Vendas</button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnProducts" data-tab="products" aria-selected="false">Produtos</button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnSettings" data-tab="settings" aria-selected="false">Oferta &amp; Loja</button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnBackup" data-tab="backup" aria-selected="false">Backup &amp; Importação</button>
     </div>
 
+    <!-- ===== ABA VISÃO GERAL ===== -->
+    <div class="tab-panel active" id="tabOverview" role="tabpanel" aria-labelledby="tabBtnOverview">
+      <div class="period-row">
+        <label for="dashboardPeriod">Período</label>
+        <select id="dashboardPeriod">
+          <option value="30">Últimos 30 dias</option>
+          <option value="7">Últimos 7 dias</option>
+          <option value="90">Últimos 90 dias</option>
+          <option value="all">Todo o período</option>
+        </select>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshDashboard">Atualizar dados</button>
+      </div>
+      <div class="kpi-grid business-kpi-grid">
+        <div class="kpi ok"><span>Faturamento</span><b id="dashRevenue">R$ 0</b></div>
+        <div class="kpi"><span>Lucro estimado</span><b id="dashProfit">R$ 0</b></div>
+        <div class="kpi warn"><span>Leads novos</span><b id="dashLeads">0</b></div>
+        <div class="kpi muted"><span>Conversão</span><b id="dashConversion">0%</b></div>
+      </div>
+      <div class="dashboard-grid">
+        <section class="form-card">
+          <h3>Desempenho do negócio</h3>
+          <p id="businessHealthText">Cadastre vendas para identificar se o negócio está em crescimento.</p>
+          <div class="health-meter"><span id="healthMeterFill"></span></div>
+          <div class="metric-list">
+            <div><span>Celulares vendidos</span><b id="dashPhones">0</b></div>
+            <div><span>Acessórios vendidos</span><b id="dashAccessories">0</b></div>
+            <div><span>Ticket médio</span><b id="dashTicket">R$ 0</b></div>
+            <div><span>Margem estimada</span><b id="dashMargin">0%</b></div>
+          </div>
+        </section>
+        <section class="form-card">
+          <h3>Vendas por categoria</h3>
+          <p>Quantidade vendida no período selecionado.</p>
+          <div id="categoryBars" class="category-bars"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ===== ABA LEADS ===== -->
+    <div class="tab-panel" id="tabLeads" role="tabpanel" aria-labelledby="tabBtnLeads">
+      <div class="crm-toolbar">
+        <input type="search" id="leadSearch" placeholder="Buscar nome, telefone ou interesse…" />
+        <select id="leadStatusFilter">
+          <option value="all">Todos os status</option>
+          <option value="novo">Novos</option>
+          <option value="contato">Em contato</option>
+          <option value="vendido">Vendido</option>
+          <option value="perdido">Perdido</option>
+        </select>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshLeads">Atualizar leads</button>
+      </div>
+      <div class="crm-list" id="leadList"></div>
+      <div class="empty" id="leadEmpty">Nenhum lead encontrado.</div>
+    </div>
+
+    <!-- ===== ABA VENDAS ===== -->
+    <div class="tab-panel" id="tabSales" role="tabpanel" aria-labelledby="tabBtnSales">
+      <form class="form-card sale-form" id="saleForm">
+        <h3>Registrar venda</h3>
+        <div class="field-row-3">
+          <div class="field"><label for="saleDate">Data *</label><input type="date" id="saleDate" required /></div>
+          <div class="field"><label for="saleCategory">Categoria *</label><select id="saleCategory" required></select></div>
+          <div class="field"><label for="saleItem">Produto / item *</label><input type="text" id="saleItem" required /></div>
+        </div>
+        <div class="field-row-3">
+          <div class="field"><label for="saleQuantity">Quantidade *</label><input type="number" id="saleQuantity" min="1" value="1" required /></div>
+          <div class="field"><label for="salePrice">Preço unitário *</label><input type="number" id="salePrice" min="0" step="0.01" required /></div>
+          <div class="field"><label for="saleCost">Custo unitário *</label><input type="number" id="saleCost" min="0" step="0.01" required /></div>
+        </div>
+        <div class="field"><label for="saleNotes">Observações</label><input type="text" id="saleNotes" /></div>
+        <button type="submit" class="btn btn-primary btn-sm" id="btnSaveSale">Salvar venda</button>
+      </form>
+      <div class="crm-list" id="salesList"></div>
+      <div class="empty" id="salesEmpty">Nenhuma venda registrada.</div>
+    </div>
+
     <!-- ===== ABA PRODUTOS ===== -->
-    <div class="tab-panel active" id="tabProducts" role="tabpanel" aria-labelledby="tabBtnProducts">
+    <div class="tab-panel" id="tabProducts" role="tabpanel" aria-labelledby="tabBtnProducts">
       <div class="admin-workspace">
         <!-- Formulário de Cadastro / Edição -->
         <form class="form-card admin-form-card" id="productForm">

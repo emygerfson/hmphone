@@ -8,6 +8,8 @@
   var editingId = "";
   var isUploadingImage = false;
   var toastTimer = null;
+  var dashboardLeads = [];
+  var dashboardSales = [];
 
   var els = {
     cloudStatusBadge: document.getElementById("cloudStatusBadge"),
@@ -24,6 +26,35 @@
     btnLogout: document.getElementById("btnLogout"),
     btnRefreshCloud: document.getElementById("btnRefreshCloud"),
     btnNewProduct: document.getElementById("btnNewProduct"),
+    dashboardPeriod: document.getElementById("dashboardPeriod"),
+    btnRefreshDashboard: document.getElementById("btnRefreshDashboard"),
+    dashRevenue: document.getElementById("dashRevenue"),
+    dashProfit: document.getElementById("dashProfit"),
+    dashLeads: document.getElementById("dashLeads"),
+    dashConversion: document.getElementById("dashConversion"),
+    dashPhones: document.getElementById("dashPhones"),
+    dashAccessories: document.getElementById("dashAccessories"),
+    dashTicket: document.getElementById("dashTicket"),
+    dashMargin: document.getElementById("dashMargin"),
+    businessHealthText: document.getElementById("businessHealthText"),
+    healthMeterFill: document.getElementById("healthMeterFill"),
+    categoryBars: document.getElementById("categoryBars"),
+    leadSearch: document.getElementById("leadSearch"),
+    leadStatusFilter: document.getElementById("leadStatusFilter"),
+    leadList: document.getElementById("leadList"),
+    leadEmpty: document.getElementById("leadEmpty"),
+    btnRefreshLeads: document.getElementById("btnRefreshLeads"),
+    saleForm: document.getElementById("saleForm"),
+    saleDate: document.getElementById("saleDate"),
+    saleCategory: document.getElementById("saleCategory"),
+    saleItem: document.getElementById("saleItem"),
+    saleQuantity: document.getElementById("saleQuantity"),
+    salePrice: document.getElementById("salePrice"),
+    saleCost: document.getElementById("saleCost"),
+    saleNotes: document.getElementById("saleNotes"),
+    btnSaveSale: document.getElementById("btnSaveSale"),
+    salesList: document.getElementById("salesList"),
+    salesEmpty: document.getElementById("salesEmpty"),
     kpiTotal: document.getElementById("kpiTotal"),
     kpiAvail: document.getElementById("kpiAvail"),
     kpiOut: document.getElementById("kpiOut"),
@@ -316,6 +347,119 @@
     els.exportCodeBox.value = HMStore.exportJSON();
   }
 
+  function money(value) {
+    return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  }
+
+  function inPeriod(dateValue) {
+    var period = els.dashboardPeriod.value;
+    if (period === "all") return true;
+    var limit = new Date();
+    limit.setHours(0, 0, 0, 0);
+    limit.setDate(limit.getDate() - Number(period));
+    return new Date(String(dateValue).slice(0, 10) + "T00:00:00") >= limit;
+  }
+
+  async function loadCRM() {
+    if (!HMStore.client) return;
+    var leadRes = await HMStore.client.from("leads").select("*").order("created_at", { ascending: false });
+    var saleRes = await HMStore.client.from("sales").select("*").order("sold_at", { ascending: false });
+    if (leadRes.error) throw new Error(HMStore.translateError ? HMStore.translateError(leadRes.error) : leadRes.error.message);
+    if (saleRes.error) throw new Error(HMStore.translateError ? HMStore.translateError(saleRes.error) : saleRes.error.message);
+    dashboardLeads = leadRes.data || [];
+    dashboardSales = saleRes.data || [];
+  }
+
+  function renderDashboard() {
+    var sales = dashboardSales.filter(function (sale) { return inPeriod(sale.sold_at); });
+    var leads = dashboardLeads.filter(function (lead) { return inPeriod(lead.created_at); });
+    var revenue = 0;
+    var cost = 0;
+    var phones = 0;
+    var accessories = 0;
+    var categories = {};
+    sales.forEach(function (sale) {
+      var quantity = Number(sale.quantity || 0);
+      revenue += quantity * Number(sale.unit_price || 0);
+      cost += quantity * Number(sale.unit_cost || 0);
+      var category = String(sale.category || "Outros");
+      categories[category] = (categories[category] || 0) + quantity;
+      if (/iPhone|celular/i.test(category + " " + sale.item)) phones += quantity;
+      if (/acess/i.test(category + " " + sale.item)) accessories += quantity;
+    });
+    var profit = revenue - cost;
+    var margin = revenue ? (profit / revenue) * 100 : 0;
+    var soldLeads = leads.filter(function (lead) { return lead.status === "vendido"; }).length;
+    var conversion = leads.length ? (soldLeads / leads.length) * 100 : 0;
+    els.dashRevenue.textContent = money(revenue);
+    els.dashProfit.textContent = money(profit);
+    els.dashLeads.textContent = leads.length;
+    els.dashConversion.textContent = conversion.toFixed(1).replace(".", ",") + "%";
+    els.dashPhones.textContent = phones;
+    els.dashAccessories.textContent = accessories;
+    els.dashTicket.textContent = money(sales.length ? revenue / sales.reduce(function (n, sale) { return n + Number(sale.quantity || 0); }, 0) : 0);
+    els.dashMargin.textContent = margin.toFixed(1).replace(".", ",") + "%";
+
+    var health = 50;
+    var healthMessage = "Cadastre vendas e custos para acompanhar a saúde financeira.";
+    if (sales.length) {
+      health = Math.max(10, Math.min(100, 50 + margin / 2 + (conversion - 10)));
+      healthMessage = margin >= 25
+        ? "Negócio saudável no período: margem positiva e vendas acima do custo."
+        : margin > 0
+          ? "Negócio operando com lucro, mas há espaço para melhorar margem e conversão."
+          : "Atenção: o custo está igual ou acima do faturamento no período.";
+    }
+    els.businessHealthText.textContent = healthMessage;
+    els.healthMeterFill.style.width = health + "%";
+
+    var categoryEntries = Object.keys(categories).sort(function (a, b) { return categories[b] - categories[a]; });
+    var maxCategory = categoryEntries.length ? categories[categoryEntries[0]] : 1;
+    els.categoryBars.innerHTML = categoryEntries.length
+      ? categoryEntries.map(function (category) {
+          var width = Math.max(4, (categories[category] / maxCategory) * 100);
+          return '<div class="category-bar-row"><span>' + esc(category) + '</span><div class="category-bar-track"><div class="category-bar-fill" style="width:' + width + '%"></div></div><b>' + categories[category] + '</b></div>';
+        }).join("")
+      : '<p>Nenhuma venda no período.</p>';
+
+    renderLeads();
+    renderSales();
+  }
+
+  function renderLeads() {
+    var query = els.leadSearch.value.trim().toLowerCase();
+    var status = els.leadStatusFilter.value;
+    var filtered = dashboardLeads.filter(function (lead) {
+      if (status !== "all" && lead.status !== status) return false;
+      var hay = [lead.name, lead.phone, lead.interest, lead.notes].join(" ").toLowerCase();
+      return !query || hay.indexOf(query) !== -1;
+    });
+    els.leadEmpty.classList.toggle("show", filtered.length === 0);
+    els.leadList.innerHTML = filtered.map(function (lead) {
+      var date = lead.created_at ? new Date(lead.created_at).toLocaleDateString("pt-BR") : "";
+      return '<article class="crm-card"><div><h3>' + esc(lead.name) + '</h3><p>' + esc(lead.interest || "Sem interesse informado") + '</p><div class="crm-meta"><span>' + esc(lead.phone) + '</span><span>' + esc(lead.source) + '</span><span>' + esc(date) + '</span></div></div><div class="crm-actions"><select data-lead-status="' + esc(lead.id) + '"><option value="novo"' + (lead.status === "novo" ? " selected" : "") + '>Novo</option><option value="contato"' + (lead.status === "contato" ? " selected" : "") + '>Em contato</option><option value="vendido"' + (lead.status === "vendido" ? " selected" : "") + '>Vendido</option><option value="perdido"' + (lead.status === "perdido" ? " selected" : "") + '>Perdido</option></select><a class="btn btn-ghost btn-sm" href="https://wa.me/' + esc(String(lead.phone).replace(/\D/g, "")) + '" target="_blank" rel="noopener">WhatsApp</a></div></article>';
+    }).join("");
+  }
+
+  function renderSales() {
+    els.salesEmpty.classList.toggle("show", dashboardSales.length === 0);
+    els.salesList.innerHTML = dashboardSales.map(function (sale) {
+      var total = Number(sale.quantity || 0) * Number(sale.unit_price || 0);
+      var profit = total - Number(sale.quantity || 0) * Number(sale.unit_cost || 0);
+      return '<article class="crm-card"><div><h3>' + esc(sale.item) + '</h3><p>' + esc(sale.category) + ' · ' + esc(sale.quantity) + ' unidade(s) · ' + esc(sale.sold_at) + '</p><div class="crm-meta"><span>Faturamento: ' + money(total) + '</span><span>Lucro: ' + money(profit) + '</span></div></div><div class="crm-actions"><button type="button" class="icon-btn danger" data-delete-sale="' + esc(sale.id) + '">Excluir</button></div></article>';
+    }).join("");
+  }
+
+  async function refreshCRM(silent) {
+    try {
+      await loadCRM();
+      renderDashboard();
+      if (!silent) showToast("Dados de leads e vendas atualizados.", "ok");
+    } catch (err) {
+      showToast(err.message || "Não foi possível carregar leads e vendas.", "err");
+    }
+  }
+
   function updateWaPreview() {
     var digits = els.setWhatsapp.value.replace(/\D/g, "");
     els.waPreviewHelp.textContent = digits
@@ -393,6 +537,7 @@
     els.adminUserEmail.hidden = false;
     els.adminUserEmail.textContent = user && user.email ? user.email : "";
     await refreshFromCloud(true);
+    await refreshCRM(true);
   }
 
   function showLoginView() {
@@ -451,13 +596,79 @@
       document.querySelectorAll(".tab-btn").forEach(function (b) {
         b.setAttribute("aria-selected", b === btn ? "true" : "false");
       });
-      document.getElementById("tabProducts").classList.toggle("active", target === "products");
-      document.getElementById("tabSettings").classList.toggle("active", target === "settings");
-      document.getElementById("tabBackup").classList.toggle("active", target === "backup");
+      ["overview", "leads", "sales", "products", "settings", "backup"].forEach(function (panel) {
+        document.getElementById("tab" + panel.charAt(0).toUpperCase() + panel.slice(1)).classList.toggle("active", target === panel);
+      });
       if (target === "backup") {
         els.exportCodeBox.value = HMStore.exportJSON();
       }
+      if (target === "overview" || target === "leads" || target === "sales") {
+        refreshCRM(true);
+      }
     });
+  });
+
+  els.btnRefreshDashboard.addEventListener("click", function () { refreshCRM(false); });
+  els.btnRefreshLeads.addEventListener("click", function () { refreshCRM(false); });
+  els.dashboardPeriod.addEventListener("change", renderDashboard);
+  els.leadSearch.addEventListener("input", renderLeads);
+  els.leadStatusFilter.addEventListener("change", renderLeads);
+
+  els.leadList.addEventListener("change", async function (ev) {
+    var select = ev.target.closest("[data-lead-status]");
+    if (!select) return;
+    try {
+      var res = await HMStore.client.from("leads").update({ status: select.value }).eq("id", select.getAttribute("data-lead-status"));
+      if (res.error) throw new Error(res.error.message);
+      await refreshCRM(true);
+      showToast("Status do lead atualizado.", "ok");
+    } catch (err) {
+      showToast(err.message || "Não foi possível atualizar o lead.", "err");
+    }
+  });
+
+  els.saleCategory.innerHTML = HMStore.CATEGORIES.map(function (category) {
+    return '<option value="' + esc(category) + '">' + esc(category) + "</option>";
+  }).join("") + '<option value="Outros">Outros</option>';
+  els.saleDate.value = new Date().toISOString().slice(0, 10);
+
+  els.saleForm.addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    els.btnSaveSale.disabled = true;
+    try {
+      var res = await HMStore.client.from("sales").insert({
+        sold_at: els.saleDate.value,
+        category: els.saleCategory.value,
+        item: els.saleItem.value.trim(),
+        quantity: Number(els.saleQuantity.value),
+        unit_price: Number(els.salePrice.value),
+        unit_cost: Number(els.saleCost.value),
+        notes: els.saleNotes.value.trim()
+      });
+      if (res.error) throw new Error(res.error.message);
+      els.saleForm.reset();
+      els.saleDate.value = new Date().toISOString().slice(0, 10);
+      els.saleQuantity.value = "1";
+      await refreshCRM(true);
+      showToast("Venda registrada.", "ok");
+    } catch (err) {
+      showToast(err.message || "Não foi possível registrar a venda.", "err");
+    } finally {
+      els.btnSaveSale.disabled = false;
+    }
+  });
+
+  els.salesList.addEventListener("click", async function (ev) {
+    var button = ev.target.closest("[data-delete-sale]");
+    if (!button || !window.confirm("Excluir esta venda?")) return;
+    try {
+      var res = await HMStore.client.from("sales").delete().eq("id", button.getAttribute("data-delete-sale"));
+      if (res.error) throw new Error(res.error.message);
+      await refreshCRM(true);
+      showToast("Venda excluída.", "ok");
+    } catch (err) {
+      showToast(err.message || "Não foi possível excluir.", "err");
+    }
   });
 
   /* ---------- Formulário de Produto ---------- */
